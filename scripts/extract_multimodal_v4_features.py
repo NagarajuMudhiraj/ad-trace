@@ -332,9 +332,10 @@ def extract_string_v4_vector(gene: str, score_map: dict) -> list:
     if not isinstance(gene, str) or not gene.strip():
         return [0.0] * (len(ALL_SEEDS) + 4)
     g = gene.strip().upper()
-    seed_scores = [score_map.get((g, s), 0.0) for s in ALL_SEEDS]
+    # Leave-One-Seed-Out (LOSO) self-masking: zero out self-edges (g == s)
+    seed_scores = [0.0 if g == s else score_map.get((g, s), 0.0) for s in ALL_SEEDS]
     pathway_maxes = [
-        max([score_map.get((g, s), 0.0) for s in seeds])
+        max([0.0 if g == s else score_map.get((g, s), 0.0) for s in seeds])
         for seeds in AD_PATHWAY_SEEDS.values()
     ]
     return seed_scores + pathway_maxes

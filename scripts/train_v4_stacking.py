@@ -128,7 +128,7 @@ def _fit_transform_block(X_tr, X_te, is_prott5: bool):
     X_te_s = sc.transform(X_te_i)
     pca = None
     if is_prott5:
-        pca = PCA(n_components=min(280, X_tr_s.shape[0] - 1, X_tr_s.shape[1]), random_state=42)
+        pca = PCA(n_components=min(64, X_tr_s.shape[0] - 1, X_tr_s.shape[1]), random_state=42)
         X_tr_s = pca.fit_transform(X_tr_s)
         X_te_s = pca.transform(X_te_s)
     return X_tr_s, X_te_s, {"imputer": imp, "scaler": sc, "pca": pca}

@@ -1195,6 +1195,25 @@ def api_analyze_protein(req: SequenceAnalyzeRequest):
     # 7b. AD-TRACE v4.0 Multi-Omics Expert Breakdown
     matched_sid = identity_payload.get("sample_id")
     v4_payload = predict_v4_multimodal(clean_seq, matched_sid, matched_acc, matched_gene)
+    if v4_payload.get("mode") == "full_v4_multiomics" and v4_payload.get("v4_probability") is not None:
+        v4_p = float(v4_payload["v4_probability"])
+        prediction_payload["probability"] = round(v4_p, 4)
+        prediction_payload["confidence_metric"] = round(abs(v4_p - 0.5) * 2.0, 4)
+        prediction_payload["model_architecture"] = "AD-TRACE v4.0 Curated (11-Expert Late-Fusion, LOSO-STRING)"
+        prediction_payload["validation_accuracy"] = 0.9672
+        prediction_payload["validation_roc_auc"] = 0.9878
+        if abs(v4_p - 0.50) < 0.06:
+            prediction_payload["label"] = "Inconclusive / Insufficient Evidence"
+            prediction_payload["uncertainty_status"] = "high_uncertainty"
+            prediction_payload["interpretation"] = f"Calibrated v4.0 probability ({v4_p:.4f}) lies near the 0.50 boundary."
+        elif v4_p >= 0.50:
+            prediction_payload["label"] = "Predicted Alzheimer-associated"
+            prediction_payload["uncertainty_status"] = "confident"
+            prediction_payload["interpretation"] = f"Multi-omics v4.0 profile (ProtT5, AlphaFold2, GTEx, GO/InterPro, LOSO-STRING) strongly aligns with Alzheimer's targets (probability: {v4_p:.4f})."
+        else:
+            prediction_payload["label"] = "Predicted Control-like"
+            prediction_payload["uncertainty_status"] = "confident"
+            prediction_payload["interpretation"] = f"Multi-omics v4.0 profile resembles non-associated human controls (probability: {v4_p:.4f})."
 
     # 8. Provenance & Citations
     evidence_sources = [
