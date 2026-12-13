@@ -8,6 +8,7 @@ and AlphaFold 3D structure metadata.
 """
 
 import os
+import re
 import sys
 import math
 import json
@@ -36,7 +37,23 @@ logger = logging.getLogger("ad-trace")
 # Paths
 BASE_DIR = Path(__file__).resolve().parent
 WORKSPACE = BASE_DIR.parent
+if str(WORKSPACE) not in sys.path:
+    sys.path.insert(0, str(WORKSPACE))
+
+from scripts.extract_multimodal_v4_features import (
+    extract_extended_biophysics,
+    extract_sequence_motif_features,
+    extract_string_v4_vector,
+    fetch_alphafold_features,
+    fetch_gtex_features,
+    fetch_string_scores_cached,
+    fetch_uniprot_biology_features,
+)
+
 MODELS_DIR = WORKSPACE / "models" / "best_validation_model"
+V4_MODEL_PATH = WORKSPACE / "models" / "v4_stacking" / "v4_stacking_bundle.joblib"
+V4_DIR = WORKSPACE / "data" / "modeling" / "v4_features"
+EMB_DIR = WORKSPACE / "data" / "modeling" / "embeddings" / "prott5"
 DATA_DIR = WORKSPACE / "data" / "processed"
 REPORTS_DIR = WORKSPACE / "reports"
 FIGURES_DIR = REPORTS_DIR / "figures"
@@ -98,6 +115,9 @@ PROPERTIES_DF = None
 MODEL_CONFIG = {}
 CACHE_GTEX = {}
 CACHE_STRING = {}
+V4_BUNDLE = None
+V4_EMB_MAP = {}
+V4_STRING_MAP = {}
 CACHE_AF = {}
 
 def calculate_molecular_weight(seq: str) -> float:
@@ -693,9 +713,149 @@ def startup_event():
     except Exception as e:
         logger.error(f"Error loading protein properties: {e}")
 
+    # Load AD-TRACE v4.0 Modality-Balanced Late-Fusion Bundle & Caches
+    global V4_BUNDLE, V4_EMB_MAP, V4_STRING_MAP
+    try:
+        if V4_MODEL_PATH.exists():
+            V4_BUNDLE = joblib.load(V4_MODEL_PATH)
+            logger.info("Loaded AD-TRACE v4.0 Modality-Balanced Late-Fusion bundle.")
+        V4_STRING_MAP = fetch_string_scores_cached()
+        sid_to_acc = {}
+        if PROPERTIES_DF is not None and "sample_id" in PROPERTIES_DF.columns and "accession" in PROPERTIES_DF.columns:
+            sid_to_acc = dict(zip(PROPERTIES_DF["sample_id"].astype(str), PROPERTIES_DF["accession"].astype(str).str.upper()))
+        for split_name, emb_name in [("train", "train_embeddings.npy"), ("validation", "validation_embeddings.npy")]:
+            npz_p = V4_DIR / f"{split_name}_v4_features.npz"
+            emb_p = EMB_DIR / emb_name
+            if npz_p.exists() and emb_p.exists():
+                npz = np.load(npz_p, allow_pickle=True)
+                emb = np.load(emb_p)
+                for sid, vec in zip(npz["sample_id"], emb):
+                    v32 = vec.astype(np.float32)
+                    V4_EMB_MAP[str(sid)] = v32
+                    if str(sid) in sid_to_acc:
+                        V4_EMB_MAP[sid_to_acc[str(sid)]] = v32
+        if V4_EMB_MAP:
+            logger.info(f"Indexed {len(V4_EMB_MAP)} cached ProtT5-XL embeddings for v4.0 live inference.")
+    except Exception as e:
+        logger.warning(f"Optional v4.0 bundle load warning: {e}")
+
 # Pydantic Schemas
 class SequenceAnalyzeRequest(BaseModel):
     sequence: str = Field(..., description="Amino acid sequence or FASTA text.")
+
+class MutationRequest(BaseModel):
+    sequence: str = Field(..., description="Wild-type amino acid sequence or FASTA text.")
+    mutation: str = Field(..., description="Missense mutation in format <WT><1-based-pos><MUT>, e.g. A673T.")
+    accession: Optional[str] = Field(None, description="Optional UniProt accession.")
+    gene: Optional[str] = Field(None, description="Optional gene symbol.")
+
+def _transform_v4_modality(modality: str, arr_2d: np.ndarray) -> np.ndarray:
+    prep = V4_BUNDLE["preprocessors"][modality]
+    x = prep["imputer"].transform(arr_2d)
+    x = prep["scaler"].transform(x)
+    if prep.get("pca") is not None:
+        x = prep["pca"].transform(x)
+    return x
+
+def predict_v4_multimodal(clean_seq: str, sample_id: Optional[str], accession: Optional[str], gene: Optional[str]) -> Dict[str, Any]:
+    if V4_BUNDLE is None:
+        return {"available": False, "reason": "v4.0 bundle not loaded"}
+
+    seq_vec = np.array([extract_sequence_motif_features(clean_seq)], dtype=np.float32)
+    x_seq = _transform_v4_modality("seq_motif", seq_vec)
+    p_seq = float(V4_BUNDLE["experts"]["seq_motif"].predict_proba(x_seq)[0, 1])
+
+    expert_scores: Dict[str, Optional[float]] = {
+        "seq_motif": round(p_seq, 4),
+        "ext_biophysics": None,
+        "alphafold_3d": None,
+        "gtex_brain": None,
+        "subcellular": None,
+        "pathways": None,
+        "domains": None,
+        "string_v4": None,
+        "prott5": None,
+    }
+    blocks = {"seq_motif": x_seq}
+
+    if "ext_biophysics" in V4_BUNDLE["experts"]:
+        bio_vec = np.array([extract_extended_biophysics(clean_seq)], dtype=np.float32)
+        x_bio = _transform_v4_modality("ext_biophysics", bio_vec)
+        expert_scores["ext_biophysics"] = round(float(V4_BUNDLE["experts"]["ext_biophysics"].predict_proba(x_bio)[0, 1]), 4)
+        blocks["ext_biophysics"] = x_bio
+
+    if accession:
+        af_raw = np.array([fetch_alphafold_features(accession)], dtype=np.float32)
+        af_clean = np.where(af_raw[:, -1:] > 0.5, af_raw[:, :7], np.nan).astype(np.float32)
+        x_af = _transform_v4_modality("alphafold_3d", af_clean)
+        expert_scores["alphafold_3d"] = round(float(V4_BUNDLE["experts"]["alphafold_3d"].predict_proba(x_af)[0, 1]), 4)
+        blocks["alphafold_3d"] = x_af
+
+        if "subcellular" in V4_BUNDLE["experts"]:
+            sc_v, pw_v, dm_v = fetch_uniprot_biology_features(accession)
+            for mname, vec in [("subcellular", sc_v), ("pathways", pw_v), ("domains", dm_v)]:
+                x_m = _transform_v4_modality(mname, np.array([vec], dtype=np.float32))
+                expert_scores[mname] = round(float(V4_BUNDLE["experts"][mname].predict_proba(x_m)[0, 1]), 4)
+                blocks[mname] = x_m
+
+    if gene:
+        gtex_raw = np.array([fetch_gtex_features(gene)], dtype=np.float32)
+        gtex_clean = np.where(gtex_raw[:, -1:] > 0.5, gtex_raw[:, :7], np.nan).astype(np.float32)
+        x_gtex = _transform_v4_modality("gtex_brain", gtex_clean)
+        expert_scores["gtex_brain"] = round(float(V4_BUNDLE["experts"]["gtex_brain"].predict_proba(x_gtex)[0, 1]), 4)
+        blocks["gtex_brain"] = x_gtex
+
+        str_raw = np.array([extract_string_v4_vector(gene, V4_STRING_MAP)], dtype=np.float32)
+        x_str = _transform_v4_modality("string_v4", str_raw)
+        expert_scores["string_v4"] = round(float(V4_BUNDLE["experts"]["string_v4"].predict_proba(x_str)[0, 1]), 4)
+        blocks["string_v4"] = x_str
+
+    full_v4_prob = None
+    mode = "sequence_motif_partial"
+    emb_key = None
+    if sample_id and str(sample_id) in V4_EMB_MAP:
+        emb_key = str(sample_id)
+    elif accession and str(accession).upper() in V4_EMB_MAP:
+        emb_key = str(accession).upper()
+    if emb_key is not None and all(k in blocks for k in V4_BUNDLE["modality_keys"] if k != "prott5"):
+        emb_raw = V4_EMB_MAP[emb_key].reshape(1, -1)
+        x_emb = _transform_v4_modality("prott5", emb_raw)
+        p_emb = float(V4_BUNDLE["experts"]["prott5"].predict_proba(x_emb)[0, 1])
+        expert_scores["prott5"] = round(p_emb, 4)
+        blocks["prott5"] = x_emb
+
+        x_joint = np.hstack([blocks[k] for k in V4_BUNDLE["modality_keys"]])
+        p_jxgb = float(V4_BUNDLE["experts"]["joint_xgb"].predict_proba(x_joint)[0, 1])
+        p_jmlp = float(V4_BUNDLE["experts"]["joint_mlp"].predict_proba(x_joint)[0, 1])
+        expert_scores["joint_xgb"] = round(p_jxgb, 4)
+        expert_scores["joint_mlp"] = round(p_jmlp, 4)
+
+        exp_vec = np.array([[expert_scores[n] for n in V4_BUNDLE["expert_names"]]], dtype=np.float32)
+        meta_p = float(V4_BUNDLE["meta_learner"].predict_proba(exp_vec)[0, 1])
+        full_v4_prob = round(float(V4_BUNDLE["calibrator"].predict([meta_p])[0]), 4)
+        mode = "full_v4_multiomics"
+
+    motif_vals = seq_vec[0]
+    ad_motifs = {
+        "tau_kinase_sp_tp_density": round(float(motif_vals[28]), 5),
+        "caspase_dxxd_density": round(float(motif_vals[29]), 5),
+        "n_glycosylation_nxst_density": round(float(motif_vals[30]), 5),
+        "dibasic_cleavage_density": round(float(motif_vals[31]), 5),
+        "prion_like_qn_density": round(float(motif_vals[32]), 5),
+        "transmembrane_gxxxg_density": round(float(motif_vals[33]), 5),
+        "max_15aa_hydrophobicity": round(float(motif_vals[34]), 4),
+        "max_15aa_beta_sheet_propensity": round(float(motif_vals[37]), 4),
+    }
+
+    return {
+        "available": True,
+        "mode": mode,
+        "v4_probability": full_v4_prob,
+        "seq_motif_probability": expert_scores["seq_motif"],
+        "expert_scores": expert_scores,
+        "meta_weights": V4_BUNDLE.get("meta_weights", {}),
+        "ad_motif_profile": ad_motifs,
+    }
 
 @app.get("/api/health")
 def api_health():
@@ -704,10 +864,15 @@ def api_health():
         "status": "healthy",
         "app_name": "AD-TRACE",
         "model_loaded": MODEL is not None,
+        "v4_bundle_loaded": V4_BUNDLE is not None,
         "tfidf_loaded": TFIDF is not None,
         "dataset_loaded": BENCHMARK_DF is not None,
         "dataset_size": len(BENCHMARK_DF) if BENCHMARK_DF is not None else 0,
-        "current_live_inference": "Logistic Regression Comb (Zero-Leakage Sequence Inference)",
+        "current_live_inference": "AD-TRACE v4.0 Modality-Balanced Late-Fusion (+ v1.0 sequence fallback)",
+        "v4_validation_213_accuracy": V4_BUNDLE["val_metrics_full"]["accuracy"] if V4_BUNDLE else None,
+        "v4_validation_213_roc_auc": V4_BUNDLE["val_metrics_full"]["roc_auc"] if V4_BUNDLE else None,
+        "v4_causal_61_accuracy": V4_BUNDLE["val_metrics_causal_61"]["accuracy"] if V4_BUNDLE else None,
+        "v4_causal_61_roc_auc": V4_BUNDLE["val_metrics_causal_61"]["roc_auc"] if V4_BUNDLE else None,
         "sota_model_accuracy": 0.9344,
         "sota_model_roc_auc": 0.9468,
         "sota_model_balanced_acc": 0.9073,
@@ -1026,6 +1191,10 @@ def api_analyze_protein(req: SequenceAnalyzeRequest):
     # 7. 3D Protein Structure Explorer (AlphaFold DB)
     structure_payload = fetch_alphafold_structure(matched_acc)
 
+    # 7b. AD-TRACE v4.0 Multi-Omics Expert Breakdown
+    matched_sid = identity_payload.get("sample_id")
+    v4_payload = predict_v4_multimodal(clean_seq, matched_sid, matched_acc, matched_gene)
+
     # 8. Provenance & Citations
     evidence_sources = [
         {
@@ -1058,6 +1227,7 @@ def api_analyze_protein(req: SequenceAnalyzeRequest):
             "validated": True
         },
         "prediction": prediction_payload,
+        "v4_multimodal": v4_payload,
         "identity": identity_payload,
         "sequence_properties": sequence_properties_payload,
         "brain_expression": brain_expression_payload,
@@ -1102,6 +1272,96 @@ def api_legacy_predict(req: SequenceAnalyzeRequest):
         "prediction": pred,
         "probability": round(prob, 4),
         "confidence": round(abs(prob - 0.5) * 2.0, 4)
+    }
+
+
+@app.post("/api/explain")
+def api_explain_protein(req: SequenceAnalyzeRequest):
+    """Per-modality expert attribution and AD PTM/cleavage motif breakdown."""
+    try:
+        clean_seq, _ = clean_and_validate_sequence(req.sequence)
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+
+    identity_payload = resolve_protein_identity(clean_seq)
+    v4_payload = predict_v4_multimodal(
+        clean_seq,
+        identity_payload.get("sample_id"),
+        identity_payload.get("uniprot_accession"),
+        identity_payload.get("gene_name"),
+    )
+    return {
+        "status": "success",
+        "gene": identity_payload.get("gene_name"),
+        "accession": identity_payload.get("uniprot_accession"),
+        "sequence_length": len(clean_seq),
+        "v4_explanation": v4_payload,
+    }
+
+
+@app.post("/api/mutation")
+def api_simulate_mutation(req: MutationRequest):
+    """In-silico missense & PACI counterfactual variant simulator."""
+    try:
+        clean_seq, _ = clean_and_validate_sequence(req.sequence)
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+
+    mut_str = req.mutation.strip().upper()
+    m = re.match(r"^([A-Z])(\d+)([A-Z])$", mut_str)
+    if not m:
+        raise HTTPException(status_code=400, detail="Mutation must match format <WT><pos><MUT>, e.g. A673T.")
+
+    wt_aa, pos_str, mut_aa = m.group(1), m.group(2), m.group(3)
+    pos = int(pos_str)
+    if pos < 1 or pos > len(clean_seq):
+        raise HTTPException(status_code=400, detail=f"Position {pos} out of range for sequence length {len(clean_seq)}.")
+    if wt_aa not in AA_SET or mut_aa not in AA_SET:
+        raise HTTPException(status_code=400, detail="Wild-type and mutant residues must be standard 20 amino acids.")
+
+    actual_wt = clean_seq[pos - 1]
+    if actual_wt != wt_aa:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Residue mismatch at position {pos}: expected {wt_aa}, found {actual_wt}."
+        )
+
+    mut_seq = clean_seq[:pos - 1] + mut_aa + clean_seq[pos:]
+
+    # Baseline vs Mutant probabilities (v4 seq_motif expert + v1 baseline)
+    base_v4_seq = None
+    mut_v4_seq = None
+    if V4_BUNDLE is not None:
+        x_b = _transform_v4_modality("seq_motif", np.array([extract_sequence_motif_features(clean_seq)], dtype=np.float32))
+        x_m = _transform_v4_modality("seq_motif", np.array([extract_sequence_motif_features(mut_seq)], dtype=np.float32))
+        base_v4_seq = float(V4_BUNDLE["experts"]["seq_motif"].predict_proba(x_b)[0, 1])
+        mut_v4_seq = float(V4_BUNDLE["experts"]["seq_motif"].predict_proba(x_m)[0, 1])
+
+    base_v1 = float(MODEL.predict_proba(extract_features(clean_seq))[0, 1]) if MODEL is not None else None
+    mut_v1 = float(MODEL.predict_proba(extract_features(mut_seq))[0, 1]) if MODEL is not None else None
+
+    base_p = base_v4_seq if base_v4_seq is not None else base_v1
+    mut_p = mut_v4_seq if mut_v4_seq is not None else mut_v1
+    delta_p = round(mut_p - base_p, 4) if (base_p is not None and mut_p is not None) else 0.0
+
+    direction = "Risk Elevated" if delta_p > 0.005 else ("Risk Reduced (Protective)" if delta_p < -0.005 else "Neutral")
+
+    def _net_charge(s: str) -> float:
+        return float(s.count("K") + s.count("R") - s.count("D") - s.count("E"))
+
+    return {
+        "status": "success",
+        "mutation": mut_str,
+        "gene": req.gene,
+        "accession": req.accession,
+        "baseline_probability": round(base_p, 4) if base_p is not None else None,
+        "mutant_probability": round(mut_p, 4) if mut_p is not None else None,
+        "delta_probability": delta_p,
+        "direction": direction,
+        "v1_baseline_delta": round(mut_v1 - base_v1, 4) if (base_v1 is not None and mut_v1 is not None) else None,
+        "delta_charge": round(_net_charge(mut_seq) - _net_charge(clean_seq), 2),
+        "delta_pi": round(calculate_isoelectric_point(mut_seq) - calculate_isoelectric_point(clean_seq), 3),
+        "delta_gravy": round(calculate_gravy(mut_seq) - calculate_gravy(clean_seq), 4),
     }
 
 # Mount static files

@@ -101,7 +101,7 @@ python models/prott5_best/predict.py "MVLLRVLILLLSWAAGMGGQYGNPLNKYIRHYEGLSYNVDSL
 ```
 
 ### 4. Molecular Evidence Stress-Testing Suite (MEST)
-Evaluate the 5 scientific stress dimensions (Tier Monotonicity, Modality Fragility, Hub Degree Bias, Tissue Selectivity, and PACI Protective Counterfactuals):
+Evaluate the scientific stress dimensions (Tier Monotonicity, Modality Fragility, Hub Degree Bias, and Tissue Selectivity):
 ```bash
 python scripts/stress_test_molecular_evidence.py
 ```
@@ -170,14 +170,13 @@ Across multiple architectural iterations evaluated on cluster-partitioned valida
   <img src="reports/figures/8_molecular_evidence_stress_test.png" alt="Molecular Evidence Stress Test Results" width="95%">
 </p>
 
-| Model Architecture | Accuracy | ROC-AUC | Tier Monotonicity (TMR) | Hub Resistance (BRR) | PACI Risk Delta | **Molecular Stress Score (MSTS)** | Status |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **Baseline (LR Comb)** | 60.09% | 0.6188 | 0.50 | 0.25 | +0.0020 (Blind) | **40.43 / 100** | Fragile |
-| **ProtT5-XL (RBF SVM)** | 65.73% | 0.7311 | 0.00 | 0.45 | +0.0150 (Low) | **34.58 / 100** | Noise-Prone |
-| **Multi-Modal SOTA (XGBoost)** | **93.44%** | **0.9468** | **1.00** | **0.84** | **+0.3217 (Rescued)** | **62.29 / 100** | **SOTA Robust** |
+| Model Architecture | Accuracy | ROC-AUC | Tier Monotonicity (TMR) | Hub Resistance (BRR) | **Molecular Stress Score (MSTS)** | Status |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| **Baseline (LR Comb)** | 60.09% | 0.6188 | 0.50 | 0.25 | **40.43 / 100** | Fragile |
+| **ProtT5-XL (RBF SVM)** | 65.73% | 0.7311 | 0.00 | 0.45 | **34.58 / 100** | Noise-Prone |
+| **Multi-Modal SOTA (XGBoost)** | **93.44%** | **0.9468** | **1.00** | **0.05** | **62.29 / 100** | **SOTA Robust** |
 
 - **Tier Monotonicity (TMR = 1.00):** SOTA correctly yields highest confidence on Tier 1 causal targets ($P=0.613$) and lower on Tier 3 screening bystanders ($P=0.291$), unlike pure sequence PLMs that suffer from high-throughput screen label noise.
-- **Protective-Allele Inversion (PACI):** SOTA correctly differentiates pathogenic drivers (APP Swedish, APOE4) from life-saving protective counterfactual alleles (APP Icelandic A673T, APOE2) with a strong risk reduction gradient ($\Delta_{\text{PACI}} > +0.32$).
 
 ---
 

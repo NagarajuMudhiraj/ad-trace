@@ -1,0 +1,116 @@
+{
+  "B1": {
+    "full_pos_total": 708,
+    "full_pos_lt_040": 436,
+    "full_pct": 61.5819209039548,
+    "train": {
+      "pos_total": 495,
+      "lt_040": 306,
+      "pct": 61.81818181818181
+    },
+    "validation": {
+      "pos_total": 106,
+      "lt_040": 65,
+      "pct": 61.32075471698113
+    },
+    "test": {
+      "pos_total": 107,
+      "lt_040": 65,
+      "pct": 60.747663551401864
+    }
+  },
+  "B2": {
+    "prott5_raw": 1024,
+    "seq_motif": 40,
+    "ext_biophysics": 12,
+    "alphafold_3d": 8,
+    "gtex_brain": 8,
+    "subcellular": 10,
+    "pathways": 12,
+    "domains": 12,
+    "string_v4": 20,
+    "sum_stored_cols": 1146,
+    "sum_model_raw_excluding_2_avail_flags": 1144
+  },
+  "B3": {
+    "smooth_idf": true,
+    "sublinear_tf": true,
+    "norm": "l2",
+    "ngram_range": [
+      2,
+      3
+    ],
+    "max_features": 2500,
+    "vocab_size": 2500
+  },
+  "B4": {
+    "v2_ot45": {
+      "train": {
+        "total": 349,
+        "pos": 141,
+        "ctrl": 208
+      },
+      "val": {
+        "total": 78,
+        "pos": 31,
+        "ctrl": 47
+      },
+      "test": {
+        "total": 74,
+        "pos": 33,
+        "ctrl": 41
+      }
+    },
+    "v3_ot50": {
+      "train": {
+        "total": 281,
+        "pos": 73,
+        "ctrl": 208
+      },
+      "val": {
+        "total": 61,
+        "pos": 14,
+        "ctrl": 47
+      },
+      "test": {
+        "total": 57,
+        "pos": 16,
+        "ctrl": 41
+      }
+    }
+  },
+  "B5": {
+    "v3_seeds_in_train": [
+      "MAPT"
+    ],
+    "v3_seeds_in_val": [
+      "APOE",
+      "PSEN1",
+      "PSEN2"
+    ],
+    "v3_seeds_in_test": [
+      "APP"
+    ],
+    "v4_seeds_in_train": [
+      "ABCA7",
+      "ADAM10",
+      "BIN1",
+      "CDK5",
+      "GSK3B",
+      "MAPT",
+      "TREM2"
+    ],
+    "v4_seeds_in_val": [
+      "APOE",
+      "CLU",
+      "PICALM",
+      "PSEN1",
+      "PSEN2"
+    ],
+    "v4_seeds_in_test": [
+      "APP",
+      "BACE1",
+      "SORL1"
+    ]
+  }
+}

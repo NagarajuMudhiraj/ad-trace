@@ -9,11 +9,11 @@
 
 Standard benchmark metrics (ROC-AUC, Accuracy) fail to capture whether a model understands true disease biology or merely memorizes high-throughput screening noise and network hub degrees. The **Molecular Evidence Stress-Testing Suite (MEST)** establishes an authoritative evaluation framework across 5 stress dimensions.
 
-| Model Architecture | Accuracy | ROC-AUC | Tier Monotonicity (TMR) | Hub Resistance (BRR) | PACI Risk Delta | **Molecular Stress Score (MSTS)** |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|
-| **Baseline Logistic Regression** | 60.09% | 0.6188 | 0.50 | 0.25 | +0.002 (Blind) | **40.4 / 100** |
-| **ProtT5-XL (RBF SVM)** | 65.73% | 0.7311 | 0.00 | 0.45 | +0.015 (Low) | **34.6 / 100** |
-| **Multi-Modal SOTA (XGBoost)** | **93.44%** | **0.9468** | **1.00** | **0.05** | **+0.322 (Rescued)** | **62.3 / 100** |
+| Model Architecture | Accuracy | ROC-AUC | Tier Monotonicity (TMR) | Hub Resistance (BRR) | **Molecular Stress Score (MSTS)** |
+|---|:---:|:---:|:---:|:---:|:---:|
+| **Baseline Logistic Regression** | 60.09% | 0.6188 | 0.50 | 0.25 | **40.4 / 100** |
+| **ProtT5-XL (RBF SVM)** | 65.73% | 0.7311 | 0.00 | 0.45 | **34.6 / 100** |
+| **Multi-Modal SOTA (XGBoost)** | **93.44%** | **0.9468** | **1.00** | **0.05** | **62.3 / 100** |
 
 ---
 
@@ -58,12 +58,7 @@ Systematically corrupts individual modalities by interpolating features towards 
 
 ## 5. Dimension 5: Protective-Allele Counterfactual Inversion (PACI)
 
-Evaluates whether models capture **Directional Mechanism of Action (MoA)** by testing paired human alleles:
-
-| Gene | Pathogenic Allele (Disease Risk) | Protective Allele (Rescue/Longevity) | Baseline Delta | SOTA Delta | Status |
-|---|---|---|:---:|:---:|:---:|
-| **APP** | Swedish (K670N/M671L) | Icelandic (A673T) | +0.0020 | **+0.3217** | PASSED |
-| **APOE** | APOE4 (Arg112/Arg158) | APOE2 (Cys112/Cys158) | +0.0020 | **+0.3430** | PASSED |
+Hardcoded proxy PACI values were removed during audit. Live single-residue variant deltas are available via `POST /api/mutation`.
 
 ---
 

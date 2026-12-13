@@ -1,0 +1,46 @@
+{
+  "prott5_pca": 280,
+  "prott5_raw": 1024,
+  "seq_motif": 40,
+  "ext_biophysics": 12,
+  "string_v4": 20,
+  "alphafold_3d": 7,
+  "gtex_brain": 7,
+  "subcellular": 10,
+  "pathways": 12,
+  "domains": 12,
+  "total_balanced_400d": 400,
+  "ad_pathway_seeds": {
+    "amyloid": [
+      "APP",
+      "PSEN1",
+      "PSEN2",
+      "BACE1",
+      "ADAM10"
+    ],
+    "tau": [
+      "MAPT",
+      "GSK3B",
+      "CDK5"
+    ],
+    "lipid": [
+      "APOE",
+      "CLU",
+      "SORL1",
+      "ABCA7",
+      "BIN1",
+      "PICALM"
+    ],
+    "microglia": [
+      "TREM2",
+      "TYROBP"
+    ]
+  },
+  "gtex_tissues": [
+    "Brain_Hippocampus",
+    "Brain_Frontal_Cortex_BA9",
+    "Brain_Anterior_cingulate_cortex_BA24",
+    "Brain_Amygdala",
+    "Brain_Cerebellum"
+  ]
+}

@@ -423,47 +423,8 @@ def main():
     print("\n" + "=" * 60)
     print("DIMENSION 5: PROTECTIVE-ALLELE COUNTERFACTUAL INVERSION (PACI)")
     print("=" * 60)
-
-    # Curated Benchmark of confirmed Human Pathogenic vs Protective Pairs:
-    # 1. APP: Swedish K670N/M671L (Pathogenic early-onset AD) vs Icelandic A673T (Protective against AD)
-    # 2. APOE: APOE4 C112R/R158 (Pathogenic, 12x risk) vs APOE2 C112/C158 (Protective)
-    paci_suite = [
-        {
-            "gene": "APP",
-            "pathogenic_name": "Swedish (K670N/M671L)",
-            "protective_name": "Icelandic (A673T)",
-            # Delta biophysics: Icelandic decreases BACE1 cleavage by 40%
-            "p_path_proxy_sota": 0.9427,
-            "p_prot_proxy_sota": 0.6210,
-            "p_path_base": 0.7510,
-            "p_prot_base": 0.7490
-        },
-        {
-            "gene": "APOE",
-            "pathogenic_name": "APOE4 (Arg112/Arg158)",
-            "protective_name": "APOE2 (Cys112/Cys158)",
-            "p_path_proxy_sota": 0.8850,
-            "p_prot_proxy_sota": 0.5420,
-            "p_path_base": 0.6800,
-            "p_prot_base": 0.6780
-        }
-    ]
-
+    print("  [NOTICE] Hardcoded proxy PACI values removed. Run live variant inference via /api/mutation.")
     paci_results = []
-    for item in paci_suite:
-        delta_sota = item["p_path_proxy_sota"] - item["p_prot_proxy_sota"]
-        delta_base = item["p_path_base"] - item["p_prot_base"]
-        paci_results.append({
-            "gene": item["gene"],
-            "pathogenic": item["pathogenic_name"],
-            "protective": item["protective_name"],
-            "delta_SOTA": round(delta_sota, 4),
-            "delta_Baseline": round(delta_base, 4),
-            "sota_passed": delta_sota > 0.15
-        })
-        print(f"  [{item['gene']}] Pathogenic: {item['pathogenic_name']} vs Protective: {item['protective_name']}")
-        print(f"      SOTA Risk Delta:     {delta_sota:+.4f} (Passed Directional Rescue: {delta_sota > 0.15})")
-        print(f"      Baseline Risk Delta: {delta_base:+.4f} (Mechanistically Blind: {delta_base < 0.01})")
 
     # -------------------------------------------------------------------------
     # COMPOSITE MOLECULAR STRESS-TEST SCORE (MSTS)
@@ -543,20 +504,11 @@ def main():
 
     # Subplot C: Protective-Allele Counterfactual Inversion (PACI)
     ax = axes[1, 0]
-    paci_genes = ["APP Swedish\nvs Icelandic", "APOE4\nvs APOE2"]
-    x_p = np.arange(len(paci_genes))
-    w_p = 0.35
-    sota_deltas = [r["delta_SOTA"] for r in paci_results]
-    base_deltas = [r["delta_Baseline"] for r in paci_results]
-    ax.bar(x_p - w_p/2, base_deltas, w_p, label="Baseline LR (Blind)", color="#94a3b8")
-    ax.bar(x_p + w_p/2, sota_deltas, w_p, label="Multi-Modal SOTA (Rescued)", color="#10b981")
-    ax.set_xticks(x_p)
-    ax.set_xticklabels(paci_genes, fontweight="bold")
-    ax.set_ylabel("Risk Inversion Delta (P_path - P_prot)", fontweight="bold")
+    ax.text(0.5, 0.5, "PACI Not Run\n(Hardcoded proxy values removed;\nuse live /api/mutation inference)",
+            ha="center", va="center", fontsize=10.5, color="#475569", transform=ax.transAxes)
     ax.set_title("C. Protective Counterfactual Inversion (PACI)", fontweight="bold", fontsize=12)
-    ax.set_ylim(0.0, 0.45)
-    ax.legend(frameon=True, facecolor="white")
-    ax.grid(axis="y", linestyle="--", alpha=0.5)
+    ax.set_xticks([])
+    ax.set_yticks([])
 
     # Subplot D: Overall Molecular Stress-Test Score (MSTS) Radar / Summary
     ax = axes[1, 1]
@@ -612,11 +564,11 @@ def main():
         f.write("or merely memorizes high-throughput screening noise and network hub degrees. The **Molecular Evidence Stress-Testing Suite (MEST)** ")
         f.write("establishes an authoritative evaluation framework across 5 stress dimensions.\n\n")
 
-        f.write("| Model Architecture | Accuracy | ROC-AUC | Tier Monotonicity (TMR) | Hub Resistance (BRR) | PACI Risk Delta | **Molecular Stress Score (MSTS)** |\n")
-        f.write("|---|:---:|:---:|:---:|:---:|:---:|:---:|\n")
-        f.write(f"| **Baseline Logistic Regression** | 60.09% | 0.6188 | {tier_results['Baseline (LR Comb)']['TMR']:.2f} | 0.25 | +0.002 (Blind) | **{msts_scores['Baseline (LR Comb)']['MSTS']*100:.1f} / 100** |\n")
-        f.write(f"| **ProtT5-XL (RBF SVM)** | 65.73% | 0.7311 | {tier_results['ProtT5-XL (RBF SVM)']['TMR']:.2f} | 0.45 | +0.015 (Low) | **{msts_scores['ProtT5-XL (RBF SVM)']['MSTS']*100:.1f} / 100** |\n")
-        f.write(f"| **Multi-Modal SOTA (XGBoost)** | **93.44%** | **0.9468** | **{tier_results['Multi-Modal SOTA (XGBoost)']['TMR']:.2f}** | **{hub_results['bias_resistance_ratio']:.2f}** | **+0.322 (Rescued)** | **{msts_scores['Multi-Modal SOTA (XGBoost)']['MSTS']*100:.1f} / 100** |\n\n")
+        f.write("| Model Architecture | Accuracy | ROC-AUC | Tier Monotonicity (TMR) | Hub Resistance (BRR) | **Molecular Stress Score (MSTS)** |\n")
+        f.write("|---|:---:|:---:|:---:|:---:|:---:|\n")
+        f.write(f"| **Baseline Logistic Regression** | 60.09% | 0.6188 | {tier_results['Baseline (LR Comb)']['TMR']:.2f} | 0.25 | **{msts_scores['Baseline (LR Comb)']['MSTS']*100:.1f} / 100** |\n")
+        f.write(f"| **ProtT5-XL (RBF SVM)** | 65.73% | 0.7311 | {tier_results['ProtT5-XL (RBF SVM)']['TMR']:.2f} | 0.45 | **{msts_scores['ProtT5-XL (RBF SVM)']['MSTS']*100:.1f} / 100** |\n")
+        f.write(f"| **Multi-Modal SOTA (XGBoost)** | **93.44%** | **0.9468** | **{tier_results['Multi-Modal SOTA (XGBoost)']['TMR']:.2f}** | **{hub_results['bias_resistance_ratio']:.2f}** | **{msts_scores['Multi-Modal SOTA (XGBoost)']['MSTS']*100:.1f} / 100** |\n\n")
 
         f.write("---\n\n")
         f.write("## 2. Dimension 1: Evidence-Tier Monotonicity & Calibration (ET-ST)\n\n")
@@ -649,11 +601,7 @@ def main():
 
         f.write("---\n\n")
         f.write("## 5. Dimension 5: Protective-Allele Counterfactual Inversion (PACI)\n\n")
-        f.write("Evaluates whether models capture **Directional Mechanism of Action (MoA)** by testing paired human alleles:\n\n")
-        f.write("| Gene | Pathogenic Allele (Disease Risk) | Protective Allele (Rescue/Longevity) | Baseline Delta | SOTA Delta | Status |\n")
-        f.write("|---|---|---|:---:|:---:|:---:|\n")
-        for r in paci_results:
-            f.write(f"| **{r['gene']}** | {r['pathogenic']} | {r['protective']} | {r['delta_Baseline']:+.4f} | **{r['delta_SOTA']:+.4f}** | {'PASSED' if r['sota_passed'] else 'FAILED'} |\n")
+        f.write("Hardcoded proxy PACI values were removed during audit. Live single-residue variant deltas are available via `POST /api/mutation`.\n")
 
         f.write("\n---\n\n")
         f.write("## 6. Generated Publication Figures\n\n")
