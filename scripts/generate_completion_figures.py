@@ -211,11 +211,27 @@ def main():
     X_v3_61 = np.hstack([val_emb[mask_61], 0.15 * dna_61, 0.35 * str_61])
     p_v3_61 = v3_xgb.predict_proba(X_v3_61)[:, 1]
 
+    # 4b. Load v4.0 Curated bundle for n=61 causal cohort & Panel D
+    v4_cur = joblib.load(os.path.join(WORKSPACE, "models", "v4_curated", "v4_curated_bundle.joblib"))
+    cur_blocks = []
+    cur_exp = np.zeros((len(y_61), len(v4_cur["expert_names"])), dtype=np.float32)
+    for j, m in enumerate(v4_cur["modality_keys"]):
+        prep = v4_cur["preprocessors"][m]
+        x = prep["scaler"].transform(prep["imputer"].transform(data_map[m][mask_61]))
+        if prep.get("pca") is not None:
+            x = prep["pca"].transform(x)
+        cur_blocks.append(x)
+        cur_exp[:, j] = v4_cur["experts"][m].predict_proba(x)[:, 1]
+    X_cur_j = np.hstack(cur_blocks)
+    cur_exp[:, len(v4_cur["modality_keys"])] = v4_cur["experts"]["joint_xgb"].predict_proba(X_cur_j)[:, 1]
+    cur_exp[:, len(v4_cur["modality_keys"]) + 1] = v4_cur["experts"]["joint_mlp"].predict_proba(X_cur_j)[:, 1]
+    p_v4_cur_61 = v4_cur["calibrator"].predict(v4_cur["meta_learner"].predict_proba(cur_exp)[:, 1])
+
     models_61 = [
         ("v1.0 LR", p_v1[mask_61], "#64748b", ":"),
         ("ProtT5 + SVM", p_pt5[mask_61], "#2563eb", "-."),
         ("v3.0 XGBoost", p_v3_61, "#7c3aed", "--"),
-        ("v4.0 Stack (400-d)", p_v4[mask_61], "#0d9488", "-"),
+        ("v4.0 Curated", p_v4_cur_61, "#0d9488", "-"),
     ]
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(3.5, 4.8))
     for name, pr, col, ls in models_61:
@@ -287,7 +303,7 @@ def main():
         ("A. v1.0 LR (n=213)", y_val, (p_v1 >= 0.50).astype(int)),
         ("B. ProtT5+SVM (n=213)", y_val, (p_pt5 >= 0.50).astype(int)),
         ("C. v4.0 Stack (n=213)", y_val, (p_v4 >= 0.50).astype(int)),
-        ("D. v4.0 Stack (n=61)", y_61, (p_v4[mask_61] >= 0.50).astype(int)),
+        ("D. v4.0 Curated (n=61)", y_61, (p_v4_cur_61 >= 0.50).astype(int)),
     ]
     fig, axes = plt.subplots(2, 2, figsize=(3.5, 3.55))
     for ax, (title, yt, yp) in zip(axes.ravel(), cm_specs):

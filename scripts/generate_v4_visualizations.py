@@ -20,6 +20,7 @@ WORKSPACE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIG_DIR = os.path.join(WORKSPACE, "reports", "figures")
 REPORTS_DIR = os.path.join(WORKSPACE, "reports")
 MANIFEST_PATH = os.path.join(WORKSPACE, "models", "v4_stacking", "model_manifest.json")
+CURATED_MANIFEST_PATH = os.path.join(WORKSPACE, "models", "v4_curated", "model_manifest.json")
 ABLATION_CSV = os.path.join(REPORTS_DIR, "v4_ablation_comparison.csv")
 
 os.makedirs(FIG_DIR, exist_ok=True)
@@ -42,6 +43,8 @@ def save_fig(fig, filename: str):
 def main():
     with open(MANIFEST_PATH, "r", encoding="utf-8") as f:
         manifest = json.load(f)
+    with open(CURATED_MANIFEST_PATH, "r", encoding="utf-8") as f:
+        curated_manifest = json.load(f)
     df_abl = pd.read_csv(ABLATION_CSV)
 
     # 1. Master Benchmark Evolution (1_benchmark_accuracy_comparison.png)
@@ -51,10 +54,10 @@ def main():
         "v1.0 PLM\n(ProtT5+SVM)",
         "v2.0 Curated\n(ProtT5+Seq)",
         "v3.0 Multi-Modal\n(STRING+DNA+ProtT5)",
-        "v4.0 400-d\n(11-Expert Stacking)",
+        "v4.0 Curated 400-d\n(11-Expert Stacking)",
     ]
-    accs = [60.09, 59.15, 65.73, 85.90, 93.44, manifest["validation_causal_61"]["accuracy"] * 100.0]
-    aucs = [61.88, 61.86, 73.11, 88.68, 94.68, manifest["validation_causal_61"]["roc_auc"] * 100.0]
+    accs = [60.09, 59.15, 65.73, 85.90, 93.44, curated_manifest["validation_causal_61"]["accuracy"] * 100.0]
+    aucs = [61.88, 61.86, 73.11, 88.68, 94.68, curated_manifest["validation_causal_61"]["roc_auc"] * 100.0]
 
     x = np.arange(len(stages))
     width = 0.36
@@ -152,15 +155,15 @@ def main():
     save_fig(fig, "9_v4_400d_feature_architecture.png")
 
     # 4. Causal ROC-AUC & Calibration Comparison (10_v4_causal_benchmark_comparison.png)
-    models_cmp = ["AD-TRACE v2.0\n(ProtT5 + Seq)", "AD-TRACE v3.0\n(STRING + DNA + ProtT5)", "AD-TRACE v4.0\n(400-d Stacking)"]
-    roc_vals = [0.8868, 0.9468, manifest["validation_causal_61"]["roc_auc"]]
+    models_cmp = ["AD-TRACE v2.0\n(ProtT5 + Seq)", "AD-TRACE v3.0\n(STRING + DNA + ProtT5)", "AD-TRACE v4.0 Curated\n(400-d Stacking)"]
+    roc_vals = [0.8868, 0.9468, curated_manifest["validation_causal_61"]["roc_auc"]]
     fig, ax = plt.subplots(figsize=(8.5, 4.8))
     c_bars = ax.bar(models_cmp, roc_vals, width=0.45, color=["#64748b", "#2563eb", "#0d9488"], alpha=0.92)
     for bar, v in zip(c_bars, roc_vals):
         ax.text(bar.get_x() + bar.get_width() / 2, v + 0.004, f"{v:.4f}", ha="center", va="bottom", fontsize=11, fontweight="bold", color="#0f172a")
-    ax.set_ylim(0.84, 0.985)
+    ax.set_ylim(0.84, 1.01)
     ax.set_ylabel("ROC-AUC", fontsize=11, fontweight="bold")
-    ax.set_title("AD-TRACE Causal Benchmark ROC-AUC: v2.0 vs. v3.0 vs. v4.0 (400-d)", fontsize=12, fontweight="bold", pad=12)
+    ax.set_title("AD-TRACE Causal Benchmark ROC-AUC: v2.0 vs. v3.0 vs. v4.0 Curated (400-d)", fontsize=12, fontweight="bold", pad=12)
     ax.grid(axis="y")
     save_fig(fig, "10_v4_causal_benchmark_comparison.png")
 

@@ -51,7 +51,8 @@ from scripts.extract_multimodal_v4_features import (
 )
 
 MODELS_DIR = WORKSPACE / "models" / "best_validation_model"
-V4_MODEL_PATH = WORKSPACE / "models" / "v4_stacking" / "v4_stacking_bundle.joblib"
+V4_CURATED_PATH = WORKSPACE / "models" / "v4_curated" / "v4_curated_bundle.joblib"
+V4_MODEL_PATH = V4_CURATED_PATH if V4_CURATED_PATH.exists() else (WORKSPACE / "models" / "v4_stacking" / "v4_stacking_bundle.joblib")
 V4_DIR = WORKSPACE / "data" / "modeling" / "v4_features"
 EMB_DIR = WORKSPACE / "data" / "modeling" / "embeddings" / "prott5"
 DATA_DIR = WORKSPACE / "data" / "processed"
