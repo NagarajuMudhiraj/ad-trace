@@ -181,6 +181,25 @@ def main():
     p_v4 = v4_bundle["calibrator"].predict(meta_p)
     lat_v4 = (time.perf_counter() - t0) / len(df_test)
 
+    # 4. v4.0 Curated stack (trained on n=281 clean causal set, zero refitting)
+    cur_path = os.path.join(WORKSPACE, "models", "v4_curated", "v4_curated_bundle.joblib")
+    p_v4_cur = None
+    if os.path.exists(cur_path):
+        v4_cur = joblib.load(cur_path)
+        cur_blocks = []
+        cur_exp = np.zeros((len(y_test), len(v4_cur["expert_names"])), dtype=np.float32)
+        for j, m in enumerate(v4_cur["modality_keys"]):
+            prep = v4_cur["preprocessors"][m]
+            x = prep["scaler"].transform(prep["imputer"].transform(data_map[m]))
+            if prep.get("pca") is not None:
+                x = prep["pca"].transform(x)
+            cur_blocks.append(x)
+            cur_exp[:, j] = v4_cur["experts"][m].predict_proba(x)[:, 1]
+        X_cur_j = np.hstack(cur_blocks)
+        cur_exp[:, len(v4_cur["modality_keys"])] = v4_cur["experts"]["joint_xgb"].predict_proba(X_cur_j)[:, 1]
+        cur_exp[:, len(v4_cur["modality_keys"]) + 1] = v4_cur["experts"]["joint_mlp"].predict_proba(X_cur_j)[:, 1]
+        p_v4_cur = v4_cur["calibrator"].predict(v4_cur["meta_learner"].predict_proba(cur_exp)[:, 1])
+
     # Save per-protein predictions
     df_preds = pd.DataFrame({
         "sample_id": df_test["sample_id"],
@@ -189,6 +208,7 @@ def main():
         "prob_prott5_rbf_svm": p_pt5,
         "prob_v4_stack": p_v4,
         "prob_v4_joint_mlp": p_jmlp,
+        **({"prob_v4_curated": p_v4_cur} if p_v4_cur is not None else {}),
     })
     df_preds.to_csv(os.path.join(OUT_DIR, "test_predictions.csv"), index=False)
 
@@ -206,6 +226,7 @@ def main():
         "prott5_rbf_svm": p_pt5,
         "v4_full_stack": p_v4,
         "v4_joint_mlp": p_jmlp,
+        **({"v4_curated": p_v4_cur} if p_v4_cur is not None else {}),
     }
     results = {
         "full_test_213": {k: compute_all_metrics(y_test, p, 0.50) for k, p in models_probs.items()},

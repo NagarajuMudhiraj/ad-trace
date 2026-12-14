@@ -23,7 +23,6 @@ const STANDARD_20_AA = ['A','C','D','E','F','G','H','I','K','L','M','N','P','Q',
 document.addEventListener('DOMContentLoaded', () => {
   initNavigation();
   initSequenceInput();
-  initMutationLab();
   initTabs();
   initModals();
   checkBackendHealth();
@@ -40,7 +39,9 @@ async function checkBackendHealth() {
     if (!res.ok) throw new Error('API offline');
     const data = await res.json();
     if (statusEl) {
-      statusEl.innerHTML = `<span class="status-dot"></span> SOTA: 93.44% Acc • ROC-AUC 0.947`;
+      const accPct = data.v4_causal_61_accuracy ? (data.v4_causal_61_accuracy * 100).toFixed(2) : '96.72';
+      const aucVal = data.v4_causal_61_roc_auc ? Number(data.v4_causal_61_roc_auc).toFixed(4) : '0.9878';
+      statusEl.innerHTML = `<span class="status-dot"></span> v4.0 Curated: ${accPct}% Acc • ROC-AUC ${aucVal}`;
     }
   } catch (err) {
     if (statusEl) {
@@ -358,7 +359,7 @@ function renderV4Multimodal(v4) {
     : v4.seq_motif_probability;
 
   if (modeBadge) {
-    modeBadge.textContent = v4.mode === 'full_v4_multiomics' ? 'Full 400-d Multi-Omics' : 'Sequence Motif Fallback';
+    modeBadge.textContent = v4.mode === 'full_v4_multiomics' ? 'Full v4.0 Multi-Omics (172-d)' : 'Sequence Motif Fallback';
   }
   if (probEl && activeProb !== null && activeProb !== undefined) {
     probEl.textContent = Number(activeProb).toFixed(4);
@@ -411,72 +412,6 @@ function renderV4Multimodal(v4) {
       `<span class="pill-exact" style="font-size:0.72rem;">${lbl}: <strong>${val}</strong></span>`
     ).join('');
   }
-
-  // Reset previous mutation output when a new protein is analyzed
-  const mutBox = document.getElementById('mutation-result-box');
-  const mutFb = document.getElementById('mutation-feedback');
-  if (mutBox) mutBox.style.display = 'none';
-  if (mutFb) mutFb.style.display = 'none';
-}
-
-function initMutationLab() {
-  const btn = document.getElementById('simulate-mutation-btn');
-  const input = document.getElementById('mutation-input');
-  if (!btn || !input) return;
-
-  btn.addEventListener('click', async () => {
-    const mut = input.value.trim().toUpperCase();
-    const seqInput = document.getElementById('sequence-input');
-    const fb = document.getElementById('mutation-feedback');
-    const box = document.getElementById('mutation-result-box');
-    if (fb) fb.style.display = 'none';
-
-    const rawSeq = seqInput ? seqInput.value.trim() : '';
-    if (!rawSeq) {
-      if (fb) { fb.textContent = 'Analyze a protein sequence first.'; fb.style.display = 'block'; }
-      return;
-    }
-    if (!mut) {
-      if (fb) { fb.textContent = 'Enter a variant like M1A or A673T.'; fb.style.display = 'block'; }
-      return;
-    }
-
-    btn.disabled = true;
-    btn.textContent = 'Simulating...';
-    try {
-      const ident = AppState.currentAnalysis ? AppState.currentAnalysis.identity : null;
-      const res = await fetch('/api/mutation', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          sequence: rawSeq,
-          mutation: mut,
-          accession: ident ? ident.uniprot_accession : null,
-          gene: ident ? ident.gene_name : null,
-        })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || 'Mutation simulation failed.');
-
-      if (box) box.style.display = 'block';
-      document.getElementById('mut-variant-label').textContent = `${data.gene ? data.gene + ' ' : ''}${data.mutation}`;
-      const dirBadge = document.getElementById('mut-direction-badge');
-      dirBadge.textContent = data.direction;
-      dirBadge.style.color = data.delta_probability > 0.005 ? '#dc2626' : (data.delta_probability < -0.005 ? '#0d9488' : '#475569');
-      document.getElementById('mut-base-prob').textContent = Number(data.baseline_probability).toFixed(4);
-      document.getElementById('mut-new-prob').textContent = Number(data.mutant_probability).toFixed(4);
-      const sign = data.delta_probability > 0 ? '+' : '';
-      document.getElementById('mut-delta-prob').textContent = `${sign}${Number(data.delta_probability).toFixed(4)}`;
-      document.getElementById('mut-delta-charge').textContent = data.delta_charge;
-      document.getElementById('mut-delta-pi').textContent = data.delta_pi;
-      document.getElementById('mut-delta-gravy').textContent = data.delta_gravy;
-    } catch (err) {
-      if (fb) { fb.textContent = err.message; fb.style.display = 'block'; }
-    } finally {
-      btn.disabled = false;
-      btn.textContent = 'Simulate Variant';
-    }
-  });
 }
 
 // 5B. PROTEIN IDENTITY RESOLUTION

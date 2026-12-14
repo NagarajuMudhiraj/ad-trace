@@ -744,12 +744,6 @@ def startup_event():
 class SequenceAnalyzeRequest(BaseModel):
     sequence: str = Field(..., description="Amino acid sequence or FASTA text.")
 
-class MutationRequest(BaseModel):
-    sequence: str = Field(..., description="Wild-type amino acid sequence or FASTA text.")
-    mutation: str = Field(..., description="Missense mutation in format <WT><1-based-pos><MUT>, e.g. A673T.")
-    accession: Optional[str] = Field(None, description="Optional UniProt accession.")
-    gene: Optional[str] = Field(None, description="Optional gene symbol.")
-
 def _transform_v4_modality(modality: str, arr_2d: np.ndarray) -> np.ndarray:
     prep = V4_BUNDLE["preprocessors"][modality]
     x = prep["imputer"].transform(arr_2d)
@@ -874,10 +868,10 @@ def api_health():
         "v4_validation_213_roc_auc": V4_BUNDLE["val_metrics_full"]["roc_auc"] if V4_BUNDLE else None,
         "v4_causal_61_accuracy": V4_BUNDLE["val_metrics_causal_61"]["accuracy"] if V4_BUNDLE else None,
         "v4_causal_61_roc_auc": V4_BUNDLE["val_metrics_causal_61"]["roc_auc"] if V4_BUNDLE else None,
-        "sota_model_accuracy": 0.9344,
-        "sota_model_roc_auc": 0.9468,
-        "sota_model_balanced_acc": 0.9073,
-        "sota_architecture": "Tuned XGBoost (STRING Interactome + DNA Codons + ProtT5-XL)",
+        "sota_model_accuracy": 0.9672,
+        "sota_model_roc_auc": 0.9878,
+        "sota_model_balanced_acc": 0.9536,
+        "sota_architecture": "AD-TRACE v4.0 Curated (172-d, 10-Expert Late-Fusion, LOSO-STRING)",
         "multimodal_v2_accuracy": 0.8590,
         "multimodal_v2_roc_auc": 0.8868,
         "plm_v1_accuracy": 0.6573,
@@ -893,11 +887,11 @@ def api_benchmarks():
     return {
         "status": "success",
         "sota_summary": {
-            "best_accuracy": "93.44%",
-            "best_roc_auc": "0.9468",
-            "best_architecture": "Tuned XGBoost (STRING + DNA + ProtT5)",
-            "specificity": "95.74% (45/47 controls)",
-            "sensitivity": "85.71% (12/14 AD targets)"
+            "best_accuracy": "96.72%",
+            "best_roc_auc": "0.9878",
+            "best_architecture": "AD-TRACE v4.0 Curated (172-d, 10-Expert Late-Fusion, LOSO-STRING)",
+            "specificity": "97.87% (46/47 controls)",
+            "sensitivity": "92.86% (13/14 AD targets)"
         },
         "milestones": [
             {
@@ -941,14 +935,24 @@ def api_benchmarks():
                 "status": "Target Passed (>=85%)"
             },
             {
-                "version": "v3.0 Multi-Modal Breakthrough [SOTA]",
+                "version": "v3.0 Multi-Modal XGBoost",
                 "architecture": "Tuned XGBoost (STRING + DNA + ProtT5)",
                 "modalities": "ProtT5 PLM + Synonymous DNA Codon Bias + STRING Interactome Hubs",
                 "accuracy": "93.44%",
                 "roc_auc": "0.9468",
-                "pr_auc": "0.9412",
+                "pr_auc": "0.8820",
                 "mcc": "0.8146",
-                "status": "State-of-the-Art (>=90%)"
+                "status": "Outperforms (>=90%)"
+            },
+            {
+                "version": "v4.0 Curated [CHAMPION]",
+                "architecture": "10-Expert Modality-Balanced Late-Fusion (172-d)",
+                "modalities": "ProtT5 (PCA-64) + AF2 3D + GTEx Brain + GO/InterPro + PTM + LOSO-STRING",
+                "accuracy": "96.72%",
+                "roc_auc": "0.9878",
+                "pr_auc": "0.9505",
+                "mcc": "0.9073",
+                "status": "Champion (>=95%)"
             }
         ],
         "figures": [
@@ -1122,12 +1126,12 @@ def api_analyze_protein(req: SequenceAnalyzeRequest):
             "model_architecture": "Logistic Regression with L2 Regularization (C=2.0)",
             "validation_accuracy": 0.6009,
             "validation_roc_auc": 0.6188,
-            "sota_validation_accuracy": 0.9344,
-            "sota_validation_roc_auc": 0.9468,
-            "sota_architecture": "Tuned XGBoost (STRING + DNA Codons + ProtT5-XL)",
+            "sota_validation_accuracy": 0.9672,
+            "sota_validation_roc_auc": 0.9878,
+            "sota_architecture": "AD-TRACE v4.0 Curated (172-d, 10-Expert Late-Fusion, LOSO-STRING)",
             "important_limitations": [
-                "Live sequence-only classifier operates on 2,920 biophysical n-grams (60.09% baseline validation accuracy, ROC-AUC 0.6188).",
-                "Advanced Multi-Modal Pipeline (incorporating STRING interactome network hubs and DNA codon bias) achieved 93.44% accuracy (ROC-AUC 0.9468, Balanced Acc 90.73%, 95.74% specificity).",
+                "Fallback sequence-only v1.0 classifier operates on 2,920 biophysical n-grams (60.09% baseline validation accuracy, ROC-AUC 0.6188).",
+                "AD-TRACE v4.0 Curated (172-d, 10-expert late-fusion with LOSO-STRING) achieved 96.72% accuracy (ROC-AUC 0.9878, Balanced Acc 95.36%, 97.87% specificity) on the n=61 causal cohort and 63.85% on n=213.",
                 "Research-oriented computational screening tool intended for hypothesis generation in academic Alzheimer's disease investigations; not a clinical diagnostic instrument."
             ]
         }
@@ -1199,7 +1203,7 @@ def api_analyze_protein(req: SequenceAnalyzeRequest):
         v4_p = float(v4_payload["v4_probability"])
         prediction_payload["probability"] = round(v4_p, 4)
         prediction_payload["confidence_metric"] = round(abs(v4_p - 0.5) * 2.0, 4)
-        prediction_payload["model_architecture"] = "AD-TRACE v4.0 Curated (11-Expert Late-Fusion, LOSO-STRING)"
+        prediction_payload["model_architecture"] = "AD-TRACE v4.0 Curated (172-d, 10-Expert Late-Fusion, LOSO-STRING)"
         prediction_payload["validation_accuracy"] = 0.9672
         prediction_payload["validation_roc_auc"] = 0.9878
         if abs(v4_p - 0.50) < 0.06:
@@ -1316,72 +1320,6 @@ def api_explain_protein(req: SequenceAnalyzeRequest):
         "accession": identity_payload.get("uniprot_accession"),
         "sequence_length": len(clean_seq),
         "v4_explanation": v4_payload,
-    }
-
-
-@app.post("/api/mutation")
-def api_simulate_mutation(req: MutationRequest):
-    """In-silico missense & PACI counterfactual variant simulator."""
-    try:
-        clean_seq, _ = clean_and_validate_sequence(req.sequence)
-    except ValueError as ve:
-        raise HTTPException(status_code=400, detail=str(ve))
-
-    mut_str = req.mutation.strip().upper()
-    m = re.match(r"^([A-Z])(\d+)([A-Z])$", mut_str)
-    if not m:
-        raise HTTPException(status_code=400, detail="Mutation must match format <WT><pos><MUT>, e.g. A673T.")
-
-    wt_aa, pos_str, mut_aa = m.group(1), m.group(2), m.group(3)
-    pos = int(pos_str)
-    if pos < 1 or pos > len(clean_seq):
-        raise HTTPException(status_code=400, detail=f"Position {pos} out of range for sequence length {len(clean_seq)}.")
-    if wt_aa not in AA_SET or mut_aa not in AA_SET:
-        raise HTTPException(status_code=400, detail="Wild-type and mutant residues must be standard 20 amino acids.")
-
-    actual_wt = clean_seq[pos - 1]
-    if actual_wt != wt_aa:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Residue mismatch at position {pos}: expected {wt_aa}, found {actual_wt}."
-        )
-
-    mut_seq = clean_seq[:pos - 1] + mut_aa + clean_seq[pos:]
-
-    # Baseline vs Mutant probabilities (v4 seq_motif expert + v1 baseline)
-    base_v4_seq = None
-    mut_v4_seq = None
-    if V4_BUNDLE is not None:
-        x_b = _transform_v4_modality("seq_motif", np.array([extract_sequence_motif_features(clean_seq)], dtype=np.float32))
-        x_m = _transform_v4_modality("seq_motif", np.array([extract_sequence_motif_features(mut_seq)], dtype=np.float32))
-        base_v4_seq = float(V4_BUNDLE["experts"]["seq_motif"].predict_proba(x_b)[0, 1])
-        mut_v4_seq = float(V4_BUNDLE["experts"]["seq_motif"].predict_proba(x_m)[0, 1])
-
-    base_v1 = float(MODEL.predict_proba(extract_features(clean_seq))[0, 1]) if MODEL is not None else None
-    mut_v1 = float(MODEL.predict_proba(extract_features(mut_seq))[0, 1]) if MODEL is not None else None
-
-    base_p = base_v4_seq if base_v4_seq is not None else base_v1
-    mut_p = mut_v4_seq if mut_v4_seq is not None else mut_v1
-    delta_p = round(mut_p - base_p, 4) if (base_p is not None and mut_p is not None) else 0.0
-
-    direction = "Risk Elevated" if delta_p > 0.005 else ("Risk Reduced (Protective)" if delta_p < -0.005 else "Neutral")
-
-    def _net_charge(s: str) -> float:
-        return float(s.count("K") + s.count("R") - s.count("D") - s.count("E"))
-
-    return {
-        "status": "success",
-        "mutation": mut_str,
-        "gene": req.gene,
-        "accession": req.accession,
-        "baseline_probability": round(base_p, 4) if base_p is not None else None,
-        "mutant_probability": round(mut_p, 4) if mut_p is not None else None,
-        "delta_probability": delta_p,
-        "direction": direction,
-        "v1_baseline_delta": round(mut_v1 - base_v1, 4) if (base_v1 is not None and mut_v1 is not None) else None,
-        "delta_charge": round(_net_charge(mut_seq) - _net_charge(clean_seq), 2),
-        "delta_pi": round(calculate_isoelectric_point(mut_seq) - calculate_isoelectric_point(clean_seq), 3),
-        "delta_gravy": round(calculate_gravy(mut_seq) - calculate_gravy(clean_seq), 4),
     }
 
 # Mount static files

@@ -267,17 +267,17 @@
                 </section>
               </div>
 
-              <!-- GRID: v4.0 400-d MULTI-OMICS ATTRIBUTION + IN-SILICO MUTATION LAB -->
-              <div class="results-grid" id="v4-results-grid" style="margin-top:1.5rem;display:none;">
-                <!-- CARD 3B: v4.0 400-d MULTI-OMICS ATTRIBUTION -->
+              <!-- v4.0 MULTI-OMICS ATTRIBUTION -->
+              <div id="v4-results-grid" style="margin-top:1.5rem;display:none;grid-template-columns:1fr;">
+                <!-- CARD 3B: v4.0 MULTI-OMICS ATTRIBUTION -->
                 <section class="card" id="card-v4-multimodal">
                   <div class="card-header">
                     <div class="card-title-group">
                       <h3 class="card-title">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--primary-teal);"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/></svg>
-                        AD-TRACE v4.0 (400-d) Multi-Omics Attribution
+                        AD-TRACE v4.0 Curated (172-d) Multi-Omics Attribution
                       </h3>
-                      <span class="card-subtitle">Calibrated 11-expert late-fusion score &amp; AD PTM/cleavage motif profile.</span>
+                      <span class="card-subtitle">Calibrated 10-expert late-fusion score &amp; AD PTM/cleavage motif profile.</span>
                     </div>
                     <span class="pill-exact" id="v4-mode-badge">--</span>
                   </div>
@@ -289,40 +289,6 @@
                     <div id="v4-experts-container" style="display:flex;flex-direction:column;gap:0.4rem;margin-bottom:1rem;"></div>
                     <div style="font-size:0.75rem;font-weight:700;color:var(--navy-600);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:0.4rem;">AD PTM &amp; Cleavage Motif Profile</div>
                     <div id="v4-motifs-container" style="display:flex;flex-wrap:wrap;gap:0.4rem;"></div>
-                  </div>
-                </section>
-
-                <!-- CARD 3C: IN-SILICO MISSENSE MUTATION LAB -->
-                <section class="card" id="card-v4-mutation-lab">
-                  <div class="card-header">
-                    <div class="card-title-group">
-                      <h3 class="card-title">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--primary-blue);"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m8 17 4 4 4-4"/></svg>
-                        In-Silico Missense Mutation Simulator
-                      </h3>
-                      <span class="card-subtitle">Test single-residue variants (&lt;WT&gt;&lt;pos&gt;&lt;MUT&gt;, e.g. M1A or A673T).</span>
-                    </div>
-                  </div>
-                  <div class="card-body">
-                    <div style="display:flex;gap:0.5rem;margin-bottom:0.75rem;">
-                      <input type="text" id="mutation-input" placeholder="e.g. M1A" style="flex:1;padding:0.5rem 0.75rem;border:1px solid var(--slate-300);border-radius:6px;font-family:monospace;font-size:0.875rem;text-transform:uppercase;" />
-                      <button class="btn btn-primary" id="simulate-mutation-btn" type="button" style="padding:0.5rem 1rem;font-size:0.8125rem;">Simulate Variant</button>
-                    </div>
-                    <div id="mutation-feedback" style="display:none;font-size:0.8rem;color:#dc2626;margin-bottom:0.5rem;"></div>
-                    <div id="mutation-result-box" style="display:none;background:var(--slate-50);border:1px solid var(--slate-200);border-radius:8px;padding:0.75rem;">
-                      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
-                        <strong id="mut-variant-label" style="font-family:monospace;font-size:0.95rem;">--</strong>
-                        <span class="pill-exact" id="mut-direction-badge">--</span>
-                      </div>
-                      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.5rem;font-size:0.8rem;">
-                        <div><span style="color:var(--navy-500);">Baseline:</span> <strong id="mut-base-prob">--</strong></div>
-                        <div><span style="color:var(--navy-500);">Mutant:</span> <strong id="mut-new-prob">--</strong></div>
-                        <div><span style="color:var(--navy-500);">Delta (ΔP):</span> <strong id="mut-delta-prob">--</strong></div>
-                        <div><span style="color:var(--navy-500);">ΔCharge:</span> <strong id="mut-delta-charge">--</strong></div>
-                        <div><span style="color:var(--navy-500);">ΔpI:</span> <strong id="mut-delta-pi">--</strong></div>
-                        <div><span style="color:var(--navy-500);">ΔGRAVY:</span> <strong id="mut-delta-gravy">--</strong></div>
-                      </div>
-                    </div>
                   </div>
                 </section>
               </div>
@@ -428,7 +394,7 @@
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--primary-blue);"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
                     Publication Benchmark Visualizations
                   </h3>
-                  <span class="card-subtitle">Official experimental figures validating model accuracy progression from 60.09% (v1.0) to 93.44% (v3.0) and 96.72% / 0.9894 ROC-AUC (v4.0 Curated 400-d). Click any graph to expand.</span>
+                  <span class="card-subtitle">Official experimental figures validating model accuracy progression from 60.09% (v1.0) to 93.44% (v3.0) and 96.72% / 0.9878 ROC-AUC (v4.0 Curated 172-d). Click any graph to expand.</span>
                 </div>
               </div>
             </div>
@@ -437,8 +403,8 @@
             <div class="benchmarks-grid">
               <!-- Figure 1 -->
               <div class="graph-card">
-                <div class="graph-img-wrapper" onclick="openLightbox('/figures/1_benchmark_accuracy_comparison.png?v=5', 'Figure 1: Master Accuracy & ROC-AUC Comparison Across Architectures')">
-                  <img src="/figures/1_benchmark_accuracy_comparison.png?v=5" alt="Figure 1: Master Accuracy Comparison" loading="lazy">
+                <div class="graph-img-wrapper" onclick="openLightbox('/figures/1_benchmark_accuracy_comparison.png?v=6', 'Figure 1: Master Accuracy & ROC-AUC Comparison Across Architectures')">
+                  <img src="/figures/1_benchmark_accuracy_comparison.png?v=6" alt="Figure 1: Master Accuracy Comparison" loading="lazy">
                   <div class="graph-zoom-badge">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
                     Expand
@@ -447,14 +413,14 @@
                 <div class="graph-card-content">
                   <span class="pill-exact" style="align-self:flex-start;">Figure 1</span>
                   <h4 class="graph-card-title">Master Accuracy & ROC-AUC Comparison</h4>
-                  <p class="graph-card-desc">Comprehensive cross-architecture benchmark comparing Classical Baseline (60.09%), 1D CNN + BiLSTM (50.23%), ProtT5 PLM (65.73%), Curated Multi-Modal v2 (85.90%), and the Winning Multi-Modal XGBoost (93.44%).</p>
+                  <p class="graph-card-desc">Comprehensive cross-architecture benchmark comparing Classical Baseline (60.09%), 1D CNN + BiLSTM (50.23%), ProtT5 PLM (65.73%), Curated Multi-Modal v2 (85.90%), v3.0 XGBoost (93.44%), and v4.0 Curated 172-d Stacking (96.72% Acc / 0.9878 ROC-AUC).</p>
                 </div>
               </div>
 
               <!-- Figure 2 -->
               <div class="graph-card">
-                <div class="graph-img-wrapper" onclick="openLightbox('/figures/2_modality_contribution_comparison.png?v=4', 'Figure 2: 400-d Modality Contribution & Expert AUCs')">
-                  <img src="/figures/2_modality_contribution_comparison.png?v=4" alt="Figure 2: Modality Contribution Comparison" loading="lazy">
+                <div class="graph-img-wrapper" onclick="openLightbox('/figures/2_modality_contribution_comparison.png?v=6', 'Figure 2: Modality Contribution & Expert AUCs')">
+                  <img src="/figures/2_modality_contribution_comparison.png?v=6" alt="Figure 2: Modality Contribution Comparison" loading="lazy">
                   <div class="graph-zoom-badge">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
                     Expand
@@ -597,8 +563,8 @@
 
               <!-- Figure 11 -->
               <div class="graph-card">
-                <div class="graph-img-wrapper" onclick="openLightbox('/figures/9_v4_400d_feature_architecture.png', 'Figure 11: AD-TRACE v4.0 400-Dimensional Multimodal Feature Architecture')">
-                  <img src="/figures/9_v4_400d_feature_architecture.png" alt="Figure 11: 400-d Feature Architecture" loading="lazy">
+                <div class="graph-img-wrapper" onclick="openLightbox('/figures/9_v4_400d_feature_architecture.png?v=2', 'Figure 11: AD-TRACE v4.0 Multimodal Feature Architecture')">
+                  <img src="/figures/9_v4_400d_feature_architecture.png?v=2" alt="Figure 11: v4.0 Feature Architecture" loading="lazy">
                   <div class="graph-zoom-badge">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
                     Expand
@@ -613,8 +579,8 @@
 
               <!-- Figure 12 -->
               <div class="graph-card">
-                <div class="graph-img-wrapper" onclick="openLightbox('/figures/10_v4_causal_benchmark_comparison.png?v=3', 'Figure 12: Causal Cohort ROC-AUC — AD-TRACE v2.0 vs v3.0 vs v4.0 Curated (400-d)')">
-                  <img src="/figures/10_v4_causal_benchmark_comparison.png?v=3" alt="Figure 12: Causal ROC-AUC Comparison" loading="lazy">
+                <div class="graph-img-wrapper" onclick="openLightbox('/figures/10_v4_causal_benchmark_comparison.png?v=4', 'Figure 12: Causal Cohort ROC-AUC — AD-TRACE v2.0 vs v3.0 vs v4.0 Curated (172-d)')">
+                  <img src="/figures/10_v4_causal_benchmark_comparison.png?v=4" alt="Figure 12: Causal ROC-AUC Comparison" loading="lazy">
                   <div class="graph-zoom-badge">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
                     Expand
@@ -622,8 +588,8 @@
                 </div>
                 <div class="graph-card-content">
                   <span class="pill-exact" style="align-self:flex-start;">Figure 12 (v4.0)</span>
-                  <h4 class="graph-card-title">Causal Cohort ROC-AUC Benchmark (0.9894)</h4>
-                  <p class="graph-card-desc">Calibrated v4.0 Curated (400-d) late-fusion stacking achieves 96.72% accuracy and 0.9894 ROC-AUC on the causal cohort (n=61), outperforming AD-TRACE v2.0 (0.8868) and v3.0 (0.9468).</p>
+                  <h4 class="graph-card-title">Causal Cohort ROC-AUC Benchmark (0.9878)</h4>
+                  <p class="graph-card-desc">Calibrated v4.0 Curated (172-d) late-fusion stacking achieves 96.72% accuracy and 0.9878 ROC-AUC on the causal cohort (n=61), outperforming AD-TRACE v2.0 (0.8868) and v3.0 (0.9468).</p>
                 </div>
               </div>
             </div>
@@ -669,7 +635,7 @@
       <div class="modal-body" style="font-size:0.875rem;line-height:1.6;color:var(--navy-700);display:flex;flex-direction:column;gap:0.875rem;">
         <p><strong>AD-TRACE</strong> (Alzheimer's Protein Association Analysis) is a scientific intelligence dashboard designed for computational biology research, target prioritization, and zero-leakage sequence evaluation.</p>
         <div style="background:var(--navy-50);padding:0.875rem;border-radius:var(--radius-sm);border-left:3px solid var(--primary-blue);">
-          <strong>Research Milestone:</strong> AD-TRACE incorporates <strong>v4.0 Curated (400-d)</strong> calibrated 11-expert late-fusion stacking (<strong>96.72% Accuracy, 0.9894 ROC-AUC</strong>) alongside <strong>v3.0 SOTA</strong> (<strong>93.44% Accuracy</strong>, <strong>0.9468 ROC-AUC</strong>), uniting ProtT5-XL, AlphaFold2 3D geometry, GTEx brain RNA, GO localization/pathways, InterPro domains, PTM motifs, and 4-pathway STRING hubs.
+          <strong>Research Milestone:</strong> AD-TRACE incorporates <strong>v4.0 Curated (172-d)</strong> calibrated 10-expert late-fusion stacking (<strong>96.72% Accuracy, 0.9878 ROC-AUC</strong>) alongside <strong>v3.0 SOTA</strong> (<strong>93.44% Accuracy</strong>, <strong>0.9468 ROC-AUC</strong>), uniting ProtT5-XL, AlphaFold2 3D geometry, GTEx brain RNA, GO localization/pathways, InterPro domains, PTM motifs, and LOSO-STRING hubs.
         </div>
         <p>Built for academic rigor, AD-TRACE seamlessly integrates live statistical ML inference with authentic multi-database biological evidence: GTEx v10 brain transcriptomics, STRING v12 physical interactomes, and AlphaFold 3D coordinates.</p>
         <div style="display:flex;gap:0.75rem;margin-top:0.5rem;">
@@ -700,7 +666,7 @@
               <li><strong>3D Structure:</strong> AlphaFold 3Dmol.js viewer with pLDDT confidence spectrum.</li>
             </ul>
           </li>
-          <li><strong>Understanding "v4.0 &amp; SOTA":</strong> v4.0 Curated (400-d) reaches 96.72% accuracy and 0.9894 ROC-AUC via 11-expert late-fusion stacking, while v3.0 SOTA achieves 93.44% accuracy (0.9468 ROC-AUC).</li>
+          <li><strong>Understanding "v4.0 &amp; SOTA":</strong> v4.0 Curated (172-d) reaches 96.72% accuracy and 0.9878 ROC-AUC via 10-expert late-fusion stacking, while v3.0 SOTA achieves 93.44% accuracy (0.9468 ROC-AUC).</li>
           <li><strong>Export Results:</strong> Download comprehensive reports in CSV or JSON format from the Detailed Report tab.</li>
         </ol>
         <button class="btn btn-primary" onclick="openBenchmarksFromModal()" style="width:100%;justify-content:center;margin-top:0.5rem;font-size:0.8125rem;">
@@ -719,6 +685,6 @@
   </div>
 
   <!-- Application Logic -->
-  <script src="/js/app.js?v=6"></script>
+  <script src="/js/app.js?v=8"></script>
 </body>
 </html>
